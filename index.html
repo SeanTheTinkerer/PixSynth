@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<script>
+  const allowedHosts = [
+    "seanthetinkerer.github.io"
+  ];
+
+  const host = location.hostname;
+  console.log("Hostname detected:", host);
+
+  if (allowedHosts.includes(host)) {
+    const s = document.createElement("script");
+    s.src = "//gc.zgo.at/count.js";
+    s.async = true;
+    s.setAttribute(
+      "data-goatcounter",
+      "https://seanthetinkerer.goatcounter.com/count"
+    );
+    document.head.appendChild(s);
+  } else {
+    console.log("GoatCounter disabled on this host");
+  }
+</script>
+
+
+<meta charset="UTF-8">
+<title>PixSynth</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<style>
+    body { padding: 8px; } /* Override default padding from style.css for the app view */
+    label { display: block; margin: 6px 0; }
+    .container { display: flex; gap: 12px; }
+    canvas { border: 1px solid #444; image-rendering: pixelated; }
+    #quantCanvas { display: none; }
+
+    .stack { position: relative; }
+    #overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+    }
+    .knob-wrapper { width: 50px; text-align: center; user-select: none; }
+    .knob-svg { display: block; margin: 0 auto; cursor: ns-resize; transform: rotate(-90deg); border-radius: 50%; background: #222; }
+    .knob-svg text { transform: rotate(90deg); transform-origin: center; pointer-events: none; font-family: sans-serif; }
+    .knob-label { font-size: 11px; margin-top: 4px; color: #aaa; }
+    .slider-row { display: flex; align-items: center; margin-bottom: 2px; }
+    .slider-label { width: 50px; flex-shrink: 0; }
+    .slider-label { cursor: pointer; user-select: none; }
+    .slider-label.inverted { color: #ffee00d0; }
+    .slider-label.muted { color: #ff4444; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .app-wrapper { width: fit-content; }
+    select {
+        background: #222;
+        color: #eee;
+        border: 1px solid #444;
+        font-size: 11px;
+        padding: 2px;
+    }
+    option { background: #222; color: #eee; }
+    button { cursor: pointer; padding: 2px 6px; }
+    .material-icons { font-size: 18px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+
+<div style="display:flex; justify-content:space-between; align-items:center;">
+  <h2 style="margin:10px 0;">PixSynth<span style="font-size:0.7em;"> </span>  <span style="font-size:0.6em; color:#888;">(Pixel Synthesizer) - </span> <span id="versionDisplay" style="font-size:0.6em; color:#888;"></span></h2>
+  <a href="pixsynth-docs.html" target="_blank" style="color:#aaa; text-decoration:none; display:flex; align-items:center; gap:6px; font-family:sans-serif;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+      <line x1="16" y1="13" x2="8" y2="13"></line>
+      <line x1="16" y1="17" x2="8" y2="17"></line>
+      <polyline points="10 9 9 9 8 9"></polyline>
+    </svg>
+    <span style="font-weight:bold;">Help</span> <span style="font-size:0.7em; opacity:0.7;">(opens in new tab)</span>
+  </a>
+</div>
+<hr>
+
+<div style="display:flex;">
+  <div style="min-width: 280px;">
+    <strong>Playback</strong><br>
+    <div class="slider-row"><span class="slider-label" style="width:110px">Melody 1</span> <input type="range" id="melody1Volume" min="0" max="100" value="80"> <span id="statusM1" style="margin-left:10px; width:30px">-</span></div>
+    <div class="slider-row"><span class="slider-label" style="width:110px">Melody 2</span> <input type="range" id="melody2Volume" min="0" max="100" value="80"> <span id="statusM2" style="margin-left:10px; width:30px">-</span></div>
+    <div class="slider-row"><span class="slider-label" style="width:110px">Melody 3</span> <input type="range" id="melody3Volume" min="0" max="100" value="80"> <span id="statusM3" style="margin-left:10px; width:30px">-</span></div>
+    <div class="slider-row"><span class="slider-label" style="width:110px">Percussion</span> <input type="range" id="percVolume" min="0" max="100" value="80"> <span id="statusPerc" style="margin-left:10px; width:30px">-</span></div>
+    <div class="slider-row"><span class="slider-label" style="width:110px">Chords</span> <input type="range" id="chordVolume" min="0" max="100" value="80"> <span id="statusChord" style="margin-left:10px; width:30px">-</span></div>
+    <br>
+    <div style="text-align:center;">
+      <button id="prevBtn" title="Previous Pixel"><span class="material-icons">skip_previous</span></button>
+      <button id="playBtn" title="Play"><span class="material-icons">play_arrow</span></button>
+      <button id="pauseBtn" title="Pause"><span class="material-icons">pause</span></button>
+      <button id="stopBtn" title="Stop"><span class="material-icons">stop</span></button>
+      <button id="nextBtn" title="Next Pixel"><span class="material-icons">skip_next</span></button>
+    </div>
+    <br>
+    <div class="slider-row"><span class="slider-label" style="width:110px">Speed (bpm)</span> <input type="range" id="speed" value="510" min="10" max="1000"> <span id="bpmValue" style="margin-left:10px; width:60px">120</span></div>
+    
+    <hr style="border-color:#444; margin:10px 0;">
+    <strong>Musical Interpretation</strong><br>
+    <div style="margin-top:4px; font-size:1px; color:#aaa; font-weight:bold;">Melody</div>
+    <div style="display:flex; gap:10px; margin-bottom:5px;">
+      <label style="margin:0">Start
+        <select id="startNote">
+          <option value="C">C</option><option value="C#">C#</option><option value="D">D</option><option value="D#">D#</option><option value="E">E</option><option value="F">F</option><option value="F#">F#</option><option value="G">G</option><option value="G#">G#</option><option value="A">A</option><option value="A#">A#</option><option value="B">B</option>
+        </select>
+      </label>
+      <label style="margin:0">Scale
+        <select id="scaleSelect">
+          <option value="major">Major</option><option value="minor">Minor</option>
+        </select>
+      </label>
+    </div>
+
+    <label style="margin:0">Chord Progression
+      <select id="c_progression">
+        <option value="0">I V vi IV</option><option value="1">I IV V I</option><option value="2">I vi IV V</option>
+      </select>
+    </label>
+  </div>
+
+  
+  <div style="width:1px; background:#444; margin:0 10px;"></div>
+
+  <div>
+    <div class="melody-column">
+      <div style="text-align:center; width:100%;"><strong>Pan: <span id="panValue">Center</span></strong></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="basePan" min="0" max="100" value="50"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="greyPan" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="redPan" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="greenPan" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="bluePan" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="panLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="panLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="panLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+    <br>
+    <div class="melody-column">
+      <div style="text-align:center; width:100%;"><strong>LFOs</strong></div>
+      <div style="display:flex; gap:10px;">
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="knob-wrapper" id="lfo1Rate">
+            <svg class="knob-svg" width="50" height="50" viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="20" stroke="#444" stroke-width="4" fill="none"/>
+              <circle cx="25" cy="25" r="20" stroke="#0af" stroke-width="4" fill="none" stroke-dasharray="0 126"/>
+              <text x="25" y="29" text-anchor="middle" fill="#fff" font-size="12">0</text>
+            </svg>
+            <div class="knob-label">LFO 1</div>
+          </div>
+          <select id="lfo1Type" style="margin-top:4px; width:55px;">
+            <option value="sine">Sine</option>
+            <option value="triangle">Tri</option>
+            <option value="sawtooth">Saw</option>
+            <option value="square">Sqr</option>
+          </select>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="knob-wrapper" id="lfo2Rate">
+            <svg class="knob-svg" width="50" height="50" viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="20" stroke="#444" stroke-width="4" fill="none"/>
+              <circle cx="25" cy="25" r="20" stroke="#0af" stroke-width="4" fill="none" stroke-dasharray="0 126"/>
+              <text x="25" y="29" text-anchor="middle" fill="#fff" font-size="12">0</text>
+            </svg>
+            <div class="knob-label">LFO 2</div>
+          </div>
+          <select id="lfo2Type" style="margin-top:4px; width:55px;">
+            <option value="sine">Sine</option>
+            <option value="triangle">Tri</option>
+            <option value="sawtooth">Saw</option>
+            <option value="square">Sqr</option>
+          </select>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center;">
+          <div class="knob-wrapper" id="lfo3Rate">
+            <svg class="knob-svg" width="50" height="50" viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="20" stroke="#444" stroke-width="4" fill="none"/>
+              <circle cx="25" cy="25" r="20" stroke="#0af" stroke-width="4" fill="none" stroke-dasharray="0 126"/>
+              <text x="25" y="29" text-anchor="middle" fill="#fff" font-size="12">0</text>
+            </svg>
+            <div class="knob-label">LFO 3</div>
+          </div>
+          <select id="lfo3Type" style="margin-top:4px; width:55px;">
+            <option value="sine">Sine</option>
+            <option value="triangle">Tri</option>
+            <option value="sawtooth">Saw</option>
+            <option value="square">Sqr</option>
+          </select>
+        </div>
+      </div>
+      <div style="text-align:center; margin-top:10px; border-top:1px solid #444; padding-top:5px;">
+        <strong>Random: <span id="randomValueDisplay">-</span></strong>
+      </div>
+    </div>
+  </div>
+
+  <div style="width:1px; background:#444; margin:0 10px;"></div>
+
+  <div>
+    <div style="margin-bottom:10px;">
+      Sample: 
+      <select id="sampleSelect">
+        <option value="sample1">Sample 1</option>
+        <option value="sample2">Sample 2</option>
+        <option value="sample3">Sample 3</option>
+      </select>
+    </div>
+    <div style="margin-bottom:10px;">
+      Image: <button id="loadImageBtn">Load</button> <span id="imageFileName" style="color:#888; font-size:0.9em; margin-left:5px;"></span>
+      <input type="file" id="imageInput" accept="image/*" style="display:none">
+    </div>
+
+    <div style="margin-bottom:10px;">
+      Config: <button id="loadPreset">Load</button> <button id="savePreset">Save</button> <span id="presetFileName" style="color:#888; font-size:0.9em; margin-left:5px;"></span>
+      <input type="file" id="presetFile" accept=".json" style="display:none">
+    </div>
+
+    <label>Quantisation width (pixels)
+      <input type="number" id="quantWidth" value="32" min="1" max="256">
+    </label>
+  <div class="container">
+  <div class="stack">
+    <canvas id="canvas"></canvas>
+    <canvas id="overlay"></canvas>
+    <canvas id="quantCanvas" style="display:none;"></canvas>
+  </div>
+</div>
+
+<label>
+  Image View
+  <select id="imageView">
+    <option value="original">Original</option>
+    <option value="grey">Greyscale</option>
+    <option value="red">Red</option>
+    <option value="green">Green</option>
+    <option value="blue">Blue</option>
+  </select>
+</label>
+
+
+  </div>
+
+</div>
+
+<hr>
+<div style="margin-bottom:10px;">
+  <input type="radio" name="mainTab" id="tabM1" value="melody1" checked onchange="switchTab('melody1')"> <label for="tabM1" style="display:inline; margin-right:15px; cursor:pointer;">Melody 1</label>
+  <input type="radio" name="mainTab" id="tabM2" value="melody2" onchange="switchTab('melody2')"> <label for="tabM2" style="display:inline; margin-right:15px; cursor:pointer;">Melody 2</label>
+  <input type="radio" name="mainTab" id="tabM3" value="melody3" onchange="switchTab('melody3')"> <label for="tabM3" style="display:inline; margin-right:15px; cursor:pointer;">Melody 3</label>
+  <input type="radio" name="mainTab" id="tabPerc" value="percussion" onchange="switchTab('percussion')"> <label for="tabPerc" style="display:inline; margin-right:15px; cursor:pointer;">Percussion</label>
+  <input type="radio" name="mainTab" id="tabChords" value="chords" onchange="switchTab('chords')"> <label for="tabChords" style="display:inline; cursor:pointer;">Chords</label>
+</div>
+
+<!-- Melody 1 Panel -->
+<div id="melody1Panel" class="panel active">
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Sample Rate (px) <input type="number" id="m1_rate" value="1" min="1" max="100" style="width:50px"></label>
+    <label>Note Range <input type="number" id="m1_range" value="8" min="1" max="64" style="width:50px"></label>
+    <label>Chance (0-10) <input type="number" id="m1_chance" value="10" min="0" max="10" style="width:50px"></label>
+  </div>
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Gate % <input type="range" id="m1_gate" min="10" max="100" value="50"></label>
+    <label>Attack <input type="range" id="m1_attack" min="0.01" max="1" step="0.01" value="0.2"></label>
+    <label>Release <input type="range" id="m1_release" min="0.05" max="2" step="0.05" value="0.6"></label>
+  </div>
+  <div class="melody-container" style="display:flex; gap:30px;">
+    <div class="melody-column">
+      <strong>Pitch: <span id="m1_pitchValue"> </span></strong><br>
+      <div class="slider-row"><span class="slider-label">Mode</span> <select id="m1_pitchMode"><option value="absolute">Absolute</option><option value="direction">Direction</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m1_basePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m1_greyPitch" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m1_redPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m1_greenPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m1_bluePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m1_pitchLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m1_pitchLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m1_pitchLfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Octave</span> <select id="m1_octave"><option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+    </div>
+    <div class="melody-column">
+      <strong>Wave 1: <span id="m1_w1Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m1_w1Type"><option value="off">Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square" selected>Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m1_w1Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m1_w1Grey" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m1_w1Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m1_w1Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m1_w1Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m1_w1Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m1_w1Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m1_w1Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="m1_w1PanAmt" min="0" max="100" value="100"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Wave 2: <span id="m1_w2Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m1_w2Type"><option value="off" selected>Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m1_w2Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m1_w2Grey" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m1_w2Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m1_w2Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m1_w2Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m1_w2Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m1_w2Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m1_w2Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="m1_w2PanAmt" min="0" max="100" value="100"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Filter: <span id="m1_filterValue"> </span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m1_filterType"><option value="lowpass">Lowpass</option><option value="highpass">Highpass</option><option value="bandpass">Bandpass</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m1_baseFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m1_greyFilter" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m1_redFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m1_greenFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m1_blueFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m1_filterLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m1_filterLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m1_filterLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Melody 2 Panel -->
+<div id="melody2Panel" class="panel">
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Sample Rate (px) <input type="number" id="m2_rate" value="2" min="1" max="100" style="width:50px"></label>
+    <label>Note Range <input type="number" id="m2_range" value="8" min="1" max="64" style="width:50px"></label>
+    <label>Chance (0-10) <input type="number" id="m2_chance" value="10" min="0" max="10" style="width:50px"></label>
+  </div>
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Gate % <input type="range" id="m2_gate" min="10" max="100" value="50"></label>
+    <label>Attack <input type="range" id="m2_attack" min="0.01" max="1" step="0.01" value="0.2"></label>
+    <label>Release <input type="range" id="m2_release" min="0.05" max="2" step="0.05" value="0.6"></label>
+  </div>
+  <div class="melody-container" style="display:flex; gap:30px;">
+    <div class="melody-column">
+      <strong>Pitch: <span id="m2_pitchValue">0 Hz</span></strong><br>
+      <div class="slider-row"><span class="slider-label">Mode</span> <select id="m2_pitchMode"><option value="absolute">Absolute</option><option value="direction">Direction</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m2_basePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m2_greyPitch" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m2_redPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m2_greenPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m2_bluePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m2_pitchLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m2_pitchLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m2_pitchLfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Octave</span> <select id="m2_octave"><option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+    </div>
+    <div class="melody-column">
+      <strong>Wave 1: <span id="m2_w1Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m2_w1Type"><option value="off">Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square" selected>Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m2_w1Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m2_w1Grey" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m2_w1Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m2_w1Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m2_w1Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m2_w1Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m2_w1Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m2_w1Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="m2_w1PanAmt" min="0" max="100" value="100"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Wave 2: <span id="m2_w2Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m2_w2Type"><option value="off" selected>Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m2_w2Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m2_w2Grey" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m2_w2Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m2_w2Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m2_w2Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m2_w2Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m2_w2Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m2_w2Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="m2_w2PanAmt" min="0" max="100" value="100"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Filter: <span id="m2_filterValue">0 Hz</span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m2_filterType"><option value="lowpass">Lowpass</option><option value="highpass">Highpass</option><option value="bandpass">Bandpass</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m2_baseFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m2_greyFilter" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m2_redFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m2_greenFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m2_blueFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m2_filterLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m2_filterLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m2_filterLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Melody 3 Panel -->
+<div id="melody3Panel" class="panel">
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Sample Rate (px) <input type="number" id="m3_rate" value="4" min="1" max="100" style="width:50px"></label>
+    <label>Note Range <input type="number" id="m3_range" value="8" min="1" max="64" style="width:50px"></label>
+    <label>Chance (0-10) <input type="number" id="m3_chance" value="10" min="0" max="10" style="width:50px"></label>
+  </div>
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Gate % <input type="range" id="m3_gate" min="10" max="100" value="50"></label>
+    <label>Attack <input type="range" id="m3_attack" min="0.01" max="1" step="0.01" value="0.2"></label>
+    <label>Release <input type="range" id="m3_release" min="0.05" max="2" step="0.05" value="0.6"></label>
+  </div>
+  <div class="melody-container" style="display:flex; gap:30px;">
+    <div class="melody-column">
+      <strong>Pitch: <span id="m3_pitchValue">0 Hz</span></strong><br>
+      <div class="slider-row"><span class="slider-label">Mode</span> <select id="m3_pitchMode"><option value="absolute">Absolute</option><option value="direction">Direction</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m3_basePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m3_greyPitch" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m3_redPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m3_greenPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m3_bluePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m3_pitchLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m3_pitchLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m3_pitchLfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Octave</span> <select id="m3_octave"><option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+    </div>
+    <div class="melody-column">
+      <strong>Wave 1: <span id="m3_w1Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m3_w1Type"><option value="off">Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square" selected>Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m3_w1Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m3_w1Grey" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m3_w1Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m3_w1Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m3_w1Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m3_w1Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m3_w1Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m3_w1Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="m3_w1PanAmt" min="0" max="100" value="100"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Wave 2: <span id="m3_w2Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m3_w2Type"><option value="off" selected>Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m3_w2Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m3_w2Grey" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m3_w2Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m3_w2Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m3_w2Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m3_w2Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m3_w2Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m3_w2Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="m3_w2PanAmt" min="0" max="100" value="100"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Filter: <span id="m3_filterValue">0 Hz</span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="m3_filterType"><option value="lowpass">Lowpass</option><option value="highpass">Highpass</option><option value="bandpass">Bandpass</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="m3_baseFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="m3_greyFilter" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="m3_redFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="m3_greenFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="m3_blueFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="m3_filterLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="m3_filterLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="m3_filterLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Percussion Panel -->
+<div id="percussionPanel" class="panel">
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Sample Rate (px) <input type="number" id="p_rate" value="4" min="1" max="100" style="width:50px"></label>
+    <label>Chance (0-10) <input type="number" id="p_chance" value="10" min="0" max="10" style="width:50px"></label>
+  </div>
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Attack <input type="range" id="p_attack" min="0.001" max="0.5" step="0.001" value="0.01"></label>
+    <label>Release <input type="range" id="p_release" min="0.001" max="1" step="0.001" value="0.1"></label>
+  </div>
+  <div class="melody-container" style="display:flex; gap:30px;">
+    <div class="melody-column">
+      <strong>Noise Vol: <span id="p_noiseValue"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="p_baseNoise" min="0" max="100" value="50"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="p_greyNoise" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="p_redNoise" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="p_greenNoise" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="p_blueNoise" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="p_noiseLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="p_noiseLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="p_noiseLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+    <div class="melody-column">
+      <strong>Filter: <span id="p_filterValue">0 Hz</span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="p_filterType"><option value="lowpass">Lowpass</option><option value="highpass">Highpass</option><option value="bandpass">Bandpass</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="p_baseFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="p_greyFilter" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="p_redFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="p_greenFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="p_blueFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="p_filterLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="p_filterLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="p_filterLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Chords Panel -->
+<div id="chordsPanel" class="panel">
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Sample Rate (px) <input type="number" id="c_rate" value="8" min="1" max="100" style="width:50px"></label>
+    <label>Note Range <input type="number" id="c_range" value="8" min="1" max="64" style="width:50px"></label>
+    <label>Chance (0-10) <input type="number" id="c_chance" value="10" min="0" max="10" style="width:50px"></label>
+  </div>
+  <div style="display:flex; gap:20px; margin-bottom:10px;">
+    <label>Gate % <input type="range" id="c_gate" min="10" max="100" value="50"></label>
+    <label>Attack <input type="range" id="c_attack" min="0.01" max="1" step="0.01" value="0.2"></label>
+    <label>Release <input type="range" id="c_release" min="0.05" max="2" step="0.05" value="0.6"></label>
+  </div>
+  <div class="melody-container" style="display:flex; gap:30px;">
+    <div class="melody-column">
+      <strong>Pitch: <span id="c_pitchValue"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Mode</span> <select id="c_pitchMode"><option value="absolute">Absolute</option><option value="direction">Direction</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="c_basePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="c_greyPitch" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="c_redPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="c_greenPitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="c_bluePitch" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="c_pitchLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="c_pitchLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="c_pitchLfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Octave</span> <select id="c_octave"><option value="-3">-3</option><option value="-2">-2</option><option value="-1">-1</option><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></div>
+    </div>
+
+    <div class="melody-column">
+      <strong>Wave 1: <span id="c_w1Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="c_w1Type"><option value="off">Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square" selected>Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="c_w1Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="c_w1Grey" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="c_w1Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="c_w1Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="c_w1Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="c_w1Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="c_w1Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="c_w1Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="c_w1PanAmt" min="0" max="100" value="100"></div>
+    </div>
+
+    <div class="melody-column">
+      <strong>Wave 2: <span id="c_w2Value"></span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="c_w2Type"><option value="off" selected>Off</option><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="c_w2Base" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="c_w2Grey" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="c_w2Red" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="c_w2Green" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="c_w2Blue" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="c_w2Lfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="c_w2Lfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="c_w2Lfo3Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Pan</span> <input type="range" id="c_w2PanAmt" min="0" max="100" value="100"></div>
+    </div>
+
+    <div class="melody-column">
+      <strong>Filter: <span id="c_filterValue">0 Hz</span></strong><br>
+      <div class="slider-row"><span class="slider-label">Type</span> <select id="c_filterType"><option value="lowpass">Lowpass</option><option value="highpass">Highpass</option><option value="bandpass">Bandpass</option></select></div>
+      <div class="slider-row"><span class="slider-label">Base</span> <input type="range" id="c_baseFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Grey</span> <input type="range" id="c_greyFilter" min="0" max="100" value="100"></div>
+      <div class="slider-row"><span class="slider-label">Red</span> <input type="range" id="c_redFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Green</span> <input type="range" id="c_greenFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">Blue</span> <input type="range" id="c_blueFilter" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 1</span> <input type="range" id="c_filterLfo1Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 2</span> <input type="range" id="c_filterLfo2Mix" min="0" max="100" value="0"></div>
+      <div class="slider-row"><span class="slider-label">LFO 3</span> <input type="range" id="c_filterLfo3Mix" min="0" max="100" value="0"></div>
+    </div>
+  </div>
+</div>
+
+
+<hr>
+</div>
+
+<script>
+/* ---------- Globals ---------- */
+const APP_VERSION = "v0.4(Beta)";
+document.getElementById("versionDisplay").textContent = APP_VERSION;
+
+const canvas = document.getElementById("canvas");
+const overlay = document.getElementById("overlay");
+const quantCanvas = document.getElementById("quantCanvas");
+const startNoteSelect = document.getElementById("startNote");
+const scaleSelect = document.getElementById("scaleSelect");
+
+const ctx = canvas.getContext("2d");
+const octx = overlay.getContext("2d");
+const qctx = quantCanvas.getContext("2d");
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const activeVoices = new Set();
+const MAX_VOICES = 16;
+const melody1Gain = audioCtx.createGain();
+const melody2Gain = audioCtx.createGain();
+const melody3Gain = audioCtx.createGain();
+const percGain = audioCtx.createGain();
+const chordGain  = audioCtx.createGain();
+
+const volumeControls = [
+    { id: "melody1Volume", node: melody1Gain },
+    { id: "melody2Volume", node: melody2Gain },
+    { id: "melody3Volume", node: melody3Gain },
+    { id: "percVolume",    node: percGain },
+    { id: "chordVolume",   node: chordGain }
+];
+
+volumeControls.forEach(vc => {
+    const el = document.getElementById(vc.id);
+    vc.node.gain.value = el.value / 100;
+    vc.node.connect(audioCtx.destination);
+    el.addEventListener("input", e => updateVolume(e.target, vc.node));
+});
+
+const lfo1Osc = audioCtx.createOscillator();
+const lfo2Osc = audioCtx.createOscillator();
+const lfo3Osc = audioCtx.createOscillator();
+let audioInitialized = false;
+
+// Create White Noise Buffer
+const noiseBufferSize = audioCtx.sampleRate * 2;
+const whiteNoiseBuffer = audioCtx.createBuffer(1, noiseBufferSize, audioCtx.sampleRate);
+const noiseData = whiteNoiseBuffer.getChannelData(0);
+for (let i = 0; i < noiseBufferSize; i++) {
+    noiseData[i] = Math.random() * 2 - 1;
+}
+
+let pixels = [];
+let pixelMin = 0, pixelMax = 255;
+let playing = false;
+let isPaused = false;
+let currentIndex = 0;
+const prevSteps = {};
+let c_prevStep = null;
+let currentSampleRequest = null;
+
+let originalImageData = null;
+
+const SCALES = {
+  major: [0,2,4,5,7,9,11,12],
+  minor: [0,2,3,5,7,8,10,12]
+};
+
+const NOTES = {'C':0,'C#':1,'D':2,'D#':3,'E':4,'F':5,'F#':6,'G':7,'G#':8,'A':9,'A#':10,'B':11};
+
+const CHORD_PROGRESSIONS = [
+    ["I", "V", "vi", "IV"],
+    ["I", "IV", "V", "I"],
+    ["I", "vi", "IV", "V"]
+];
+const ROMAN_TO_INDEX = {
+    "i":0, "ii":1, "iii":2, "iv":3, "v":4, "vi":5, "vii":6,
+    "I":0, "II":1, "III":2, "IV":3, "V":4, "VI":5, "VII":6
+};
+
+function switchTab(tabName) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(tabName + 'Panel').classList.add('active');
+}
+
+function getSafeVal(id, def) {
+    const el = document.getElementById(id);
+    return el ? el.value : def;
+}
+
+function getLfoMix(id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    let val = el.value / 100;
+    if (el.dataset.inverted === "true") val = -val;
+    return val;
+}
+
+function connectLfo(lfoOsc, targetParam, strength, cleanupList) {
+    if (strength === 0) return;
+    const g = audioCtx.createGain();
+    g.gain.value = strength;
+    lfoOsc.connect(g);
+    g.connect(targetParam);
+    cleanupList.push(() => lfoOsc.disconnect(g));
+}
+
+/* ---------- Mapping Functions ---------- */
+function getWeightedAmount(pxVal, id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    const w = el.value / 100;
+    if (el.dataset.inverted === "true") return (1.0 - pxVal) * w;
+    return pxVal * w;
+}
+
+function getBaseAmount(id) {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    const w = el.value / 100;
+    if (el.dataset.inverted === "true") return (1.0 - w);
+    return w;
+}
+
+function weightedValue(px, idGrey, idR, idG, idB, idBase) {
+    const grey = (px.r + px.g + px.b)/3/255;
+    let sum = 0;
+    sum += getWeightedAmount(grey, idGrey);
+    sum += getWeightedAmount(px.r/255, idR);
+    sum += getWeightedAmount(px.g/255, idG);
+    sum += getWeightedAmount(px.b/255, idB);
+    sum += getBaseAmount(idBase);
+    return Math.min(1, Math.max(0, sum));
+}
+
+function getStartMidi(prefix="") {
+    const note = startNoteSelect.value;
+    const octave = +getSafeVal(prefix+"octave", "0");
+    return NOTES[note] + (octave+4)*12; // middle C = C4
+}
+
+function getNoteIndex(norm, prefix) {
+    return Math.floor(norm*+getSafeVal(prefix+"range", 8));
+}
+
+function pixelToFreq(px, prefix) {
+    const norm = weightedValue(px, prefix+"greyPitch", prefix+"redPitch", prefix+"greenPitch", prefix+"bluePitch", prefix+"basePitch");
+    const scale = SCALES[scaleSelect.value];
+    let step;
+    const mode = getSafeVal(prefix+"pitchMode", "absolute");
+    if (mode === 'absolute') {
+        step = getNoteIndex(norm, prefix);
+        prevSteps[prefix] = step;
+    } else {
+        const currStep = getNoteIndex(norm, prefix);
+        if (prevSteps[prefix] == null) prevSteps[prefix] = currStep;
+        if (currStep > prevSteps[prefix]) prevSteps[prefix] = Math.min(prevSteps[prefix]+1, 127);
+        else if (currStep < prevSteps[prefix]) prevSteps[prefix] = Math.max(prevSteps[prefix]-1, 0);
+        step = prevSteps[prefix];
+    }
+    const si = step % scale.length;
+    const oct = Math.floor(step/scale.length);
+    const midi = getStartMidi(prefix) + scale[si] + oct*12;
+    const freq = 440 * Math.pow(2,(midi-69)/12);
+    return {freq, midi};  // return both
+
+}
+
+function pixelToFilter(px, prefix="") {
+    const norm = weightedValue(px, prefix+"greyFilter", prefix+"redFilter", prefix+"greenFilter", prefix+"blueFilter", prefix+"baseFilter");
+    return 200 * Math.pow(5000/200, norm);
+}
+
+function pixelToPan(px, prefix="") {
+    return weightedValue(px, "greyPan", "redPan", "greenPan", "bluePan", "basePan");
+}
+
+function getWaveVolume(px, prefix) {
+    return weightedValue(px, prefix+"Grey", prefix+"Red", prefix+"Green", prefix+"Blue", prefix+"Base");
+}
+
+function pixelToNoiseVol(px) {
+    return weightedValue(px, "p_greyNoise", "p_redNoise", "p_greenNoise", "p_blueNoise", "p_baseNoise");
+}
+
+function pixelToChordFreqs(px) {
+    const prefix = "c_";
+    const norm = weightedValue(px, prefix+"greyPitch", prefix+"redPitch", prefix+"greenPitch", prefix+"bluePitch", prefix+"basePitch");
+    
+    const progIdx = +document.getElementById("c_progression").value;
+    const progression = CHORD_PROGRESSIONS[progIdx];
+    const progLen = progression.length;
+    const range = +getSafeVal("c_range", 8);
+    let totalSteps;
+
+    if (document.getElementById("c_pitchMode").value === 'absolute') {
+        totalSteps = Math.floor(norm * range);
+        c_prevStep = totalSteps;
+    } else {
+        const curr = Math.floor(norm * range);
+        if (c_prevStep === null) c_prevStep = curr;
+        if (curr > c_prevStep) c_prevStep = Math.min(c_prevStep + 1, range - 1);
+        else if (curr < c_prevStep) c_prevStep = Math.max(c_prevStep - 1, 0);
+        totalSteps = c_prevStep;
+    }
+
+    const stepIdx = totalSteps % progLen;
+    const octaveShift = Math.floor(totalSteps / progLen);
+    const roman = progression[stepIdx];
+    const scaleIdx = ROMAN_TO_INDEX[roman];
+
+    const scale = SCALES[scaleSelect.value]; // e.g. [0, 2, 4, 5, 7, 9, 11, 12]
+    const startMidi = getStartMidi("c_") + (octaveShift * 12);
+
+    // Build Triad (Root, 3rd, 5th)
+    const offsets = [0, 2, 4]; // indices in scale array
+    const freqs = offsets.map(offset => {
+        const idx = scaleIdx + offset;
+        const noteOctave = Math.floor(idx / (scale.length-1)); // -1 because last element is octave
+        const noteMidi = startMidi + scale[idx % (scale.length-1)] + (noteOctave * 12);
+        return 440 * Math.pow(2,(noteMidi-69)/12);
+    });
+    return { freqs, name: roman };
+}
+
+/* ---------- Audio ---------- */
+function playVoice(freq, duration, px, prefix="") {
+    const cleanup = [];
+    
+    // Voice Stealing: prevent running out of voices by removing the oldest
+    if (activeVoices.size >= MAX_VOICES) {
+        const oldest = activeVoices.values().next().value;
+        if (oldest) {
+            oldest.disconnect();
+            if (oldest._cleanup) oldest._cleanup.forEach(fn => { try{fn()}catch(e){} });
+            activeVoices.delete(oldest);
+        }
+    }
+
+    // Optimization: Check if waves are active before creating nodes
+    const t1 = getSafeVal(prefix+"w1Type", "sine");
+    const t2 = getSafeVal(prefix+"w2Type", "off");
+    const useW1 = t1 !== "off";
+    const useW2 = t2 !== "off";
+    if (!useW1 && !useW2) return {v1:0, v2:0, panNorm:0.5}; // Nothing to play
+    
+    const masterGain = audioCtx.createGain();
+    masterGain._cleanup = cleanup; // Attach for stealing logic
+    const filter = audioCtx.createBiquadFilter();
+    
+    // Setup Filter
+    filter.type = getSafeVal(prefix+"filterType", "lowpass");
+    filter.frequency.value = pixelToFilter(px, prefix);
+
+    // Use prefix directly for envelope controls
+    const attVal = +getSafeVal(prefix+"attack", 0.1);
+    const relVal = +getSafeVal(prefix+"release", 0.1);
+
+    // Setup Envelope
+    const now = audioCtx.currentTime;
+    masterGain.gain.setValueAtTime(0.0001,now);
+    
+    const attackEnd = now + attVal;
+    masterGain.gain.linearRampToValueAtTime(0.25, attackEnd);
+    
+    const releaseStart = Math.max(attackEnd, now + duration);
+    if (releaseStart > attackEnd) {
+        masterGain.gain.setValueAtTime(0.25, releaseStart);
+    }
+    masterGain.gain.linearRampToValueAtTime(0.0001, releaseStart + relVal);
+
+    // Setup Wave Volumes (Target Mixing)
+    const v1 = getWaveVolume(px, prefix+"w1");
+    const v2 = getWaveVolume(px, prefix+"w2");
+
+    // LFO Connections
+    const pMix1 = getLfoMix(prefix+"pitchLfo1Mix");
+    const pMix2 = getLfoMix(prefix+"pitchLfo2Mix");
+    const pMix3 = getLfoMix(prefix+"pitchLfo3Mix");
+
+    const fMix1 = getLfoMix(prefix+"filterLfo1Mix");
+    const fMix2 = getLfoMix(prefix+"filterLfo2Mix");
+    const fMix3 = getLfoMix(prefix+"filterLfo3Mix");
+    connectLfo(lfo1Osc, filter.frequency, fMix1 * 1000, cleanup);
+    connectLfo(lfo2Osc, filter.frequency, fMix2 * 1000, cleanup);
+    connectLfo(lfo3Osc, filter.frequency, fMix3 * 1000, cleanup);
+
+    // Pan Logic
+    const panNorm = pixelToPan(px, prefix);
+    const panStatic = (panNorm - 0.5) * 2;
+    const w1PanAmt = +document.getElementById(prefix+"w1PanAmt").value / 100;
+    const w2PanAmt = +document.getElementById(prefix+"w2PanAmt").value / 100;
+    const panMix1 = getLfoMix("panLfo1Mix"); // Global Pan LFOs
+    const panMix2 = getLfoMix("panLfo2Mix");
+    const panMix3 = getLfoMix("panLfo3Mix");
+
+    // Helper to setup a wave branch
+    const setupWave = (oscType, freq, vol, panAmt, wPrefix) => {
+        const osc = audioCtx.createOscillator();
+        osc.frequency.value = freq;
+        osc.type = oscType;
+        
+        const vGain = audioCtx.createGain();
+        vGain.gain.value = vol;
+        
+        const trem = audioCtx.createGain();
+        trem.gain.value = 1;
+        
+        const panner = audioCtx.createStereoPanner();
+        panner.pan.value = panStatic * panAmt;
+
+        // Pitch LFOs
+        connectLfo(lfo1Osc, osc.detune, pMix1 * 100, cleanup);
+        connectLfo(lfo2Osc, osc.detune, pMix2 * 100, cleanup);
+        connectLfo(lfo3Osc, osc.detune, pMix3 * 100, cleanup);
+
+        // Tremolo LFOs
+        const wMix1 = getLfoMix(wPrefix+"Lfo1Mix");
+        const wMix2 = getLfoMix(wPrefix+"Lfo2Mix");
+        const wMix3 = getLfoMix(wPrefix+"Lfo3Mix");
+        connectLfo(lfo1Osc, trem.gain, wMix1 * 0.5, cleanup);
+        connectLfo(lfo2Osc, trem.gain, wMix2 * 0.5, cleanup);
+        connectLfo(lfo3Osc, trem.gain, wMix3 * 0.5, cleanup);
+
+        // Pan LFOs
+        if (panAmt > 0) {
+            connectLfo(lfo1Osc, panner.pan, panMix1 * panAmt, cleanup);
+            connectLfo(lfo2Osc, panner.pan, panMix2 * panAmt, cleanup);
+            connectLfo(lfo3Osc, panner.pan, panMix3 * panAmt, cleanup);
+        }
+
+        osc.connect(vGain); vGain.connect(trem); trem.connect(panner); panner.connect(filter);
+        return osc;
+    };
+
+    let osc1, osc2;
+    if (useW1) osc1 = setupWave(t1, freq, v1, w1PanAmt, prefix+"w1");
+    if (useW2) osc2 = setupWave(t2, freq, v2, w2PanAmt, prefix+"w2");
+
+    filter.connect(masterGain);
+
+    if (prefix === "m1_") {
+        masterGain.connect(melody1Gain);
+    } else if (prefix === "m2_") {
+        masterGain.connect(melody2Gain);
+    } else if (prefix === "m3_") {
+        masterGain.connect(melody3Gain);
+    } else {
+        masterGain.connect(chordGain);
+    }
+
+    if (osc1) osc1.start(now);
+    if (osc2) osc2.start(now);
+    const stopTime = releaseStart + relVal + 0.05;
+
+    if (osc1) osc1.stop(stopTime);
+    if (osc2) osc2.stop(stopTime);
+    
+    // Track voice (using masterGain as handle since oscs might be null or multiple)
+    activeVoices.add(masterGain);
+    // Use a timeout to cleanup because onended is on oscillators which might not exist
+    setTimeout(() => {
+        if (activeVoices.has(masterGain)) {
+            activeVoices.delete(masterGain);
+            masterGain.disconnect();
+            cleanup.forEach(fn => { try { fn(); } catch(e){} });
+        }
+    }, (stopTime - now + 0.1) * 1000);
+
+    return {v1, v2, panNorm};
+}
+
+function playMelody(px, prefix, duration) {
+    const {freq, midi} = pixelToFreq(px, prefix);
+    const {v1, v2, panNorm} = playVoice(freq, duration, px, prefix);
+    
+    const noteName = midiToNoteName(midi);
+    const pVal = document.getElementById(prefix+"pitchValue"); if(pVal) pVal.textContent = noteName;
+    
+    const statusId = prefix === "m1_" ? "statusM1" : (prefix === "m2_" ? "statusM2" : (prefix === "m3_" ? "statusM3" : null));
+    if (statusId) document.getElementById(statusId).textContent = noteName;
+    
+    const fVal = document.getElementById(prefix+"filterValue"); if(fVal) fVal.textContent = pixelToFilter(px, prefix).toFixed(2) + " Hz";
+
+    const w1Val = document.getElementById(prefix+"w1Value"); if(w1Val) w1Val.textContent = Math.round(v1*100) + "%";
+    const w2Val = document.getElementById(prefix+"w2Value"); if(w2Val) w2Val.textContent = Math.round(v2*100) + "%";
+    
+    const panEl = document.getElementById("panValue");
+    if(panEl) {
+        const p = Math.round(panNorm * 100);
+        panEl.textContent = (p < 50 ? "L " + (50-p) : (p > 50 ? "R " + (p-50) : "C"));
+    }
+}
+
+function playPercussion(px) {
+    const cleanup = [];
+
+    if (activeVoices.size >= MAX_VOICES) {
+        const oldest = activeVoices.values().next().value;
+        if (oldest) {
+            oldest.disconnect();
+            if (oldest._cleanup) oldest._cleanup.forEach(fn => { try{fn()}catch(e){} });
+            activeVoices.delete(oldest);
+        }
+    }
+
+    const masterGain = audioCtx.createGain();
+    masterGain._cleanup = cleanup;
+    
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = getSafeVal("p_filterType", "lowpass");
+    filter.frequency.value = pixelToFilter(px, "p_");
+
+    const attVal = +getSafeVal("p_attack", 0.01);
+    const relVal = +getSafeVal("p_release", 0.1);
+    const now = audioCtx.currentTime;
+    
+    // Volume calculation
+    const vol = pixelToNoiseVol(px);
+    
+    masterGain.gain.setValueAtTime(0.0001, now);
+    const attackEnd = now + attVal;
+    masterGain.gain.linearRampToValueAtTime(vol, attackEnd);
+    masterGain.gain.linearRampToValueAtTime(0.0001, attackEnd + relVal);
+
+    // LFOs for Filter
+    const fMix1 = getLfoMix("p_filterLfo1Mix");
+    const fMix2 = getLfoMix("p_filterLfo2Mix");
+    const fMix3 = getLfoMix("p_filterLfo3Mix");
+    connectLfo(lfo1Osc, filter.frequency, fMix1 * 1000, cleanup);
+    connectLfo(lfo2Osc, filter.frequency, fMix2 * 1000, cleanup);
+    connectLfo(lfo3Osc, filter.frequency, fMix3 * 1000, cleanup);
+
+    // LFOs for Volume (Tremolo)
+    const nMix1 = getLfoMix("p_noiseLfo1Mix");
+    const nMix2 = getLfoMix("p_noiseLfo2Mix");
+    const nMix3 = getLfoMix("p_noiseLfo3Mix");
+    connectLfo(lfo1Osc, masterGain.gain, nMix1 * 0.5, cleanup);
+    connectLfo(lfo2Osc, masterGain.gain, nMix2 * 0.5, cleanup);
+    connectLfo(lfo3Osc, masterGain.gain, nMix3 * 0.5, cleanup);
+
+    const source = audioCtx.createBufferSource();
+    source.buffer = whiteNoiseBuffer;
+    source.loop = true;
+    
+    source.connect(filter);
+    filter.connect(masterGain);
+    masterGain.connect(percGain);
+    
+    source.start(now);
+    const stopTime = attackEnd + relVal + 0.05;
+    source.stop(stopTime);
+    
+    activeVoices.add(masterGain);
+    setTimeout(() => {
+        if (activeVoices.has(masterGain)) {
+            activeVoices.delete(masterGain);
+            masterGain.disconnect();
+            cleanup.forEach(fn => { try { fn(); } catch(e){} });
+        }
+    }, (stopTime - now + 0.1) * 1000);
+
+    // UI Updates
+    document.getElementById("p_noiseValue").textContent = Math.round(vol*100) + "%";
+    document.getElementById("statusPerc").textContent = "*";
+    document.getElementById("p_filterValue").textContent = pixelToFilter(px, "p_").toFixed(2) + " Hz";
+}
+
+function playChord(px, duration) {
+    const {freqs, name} = pixelToChordFreqs(px);
+    let lastRet = {v1:0, v2:0, panNorm:0.5};
+    freqs.forEach(f => {
+        lastRet = playVoice(f, duration, px, "c_");
+    });
+    
+    document.getElementById("c_pitchValue").textContent = name;
+    document.getElementById("statusChord").textContent = name;
+    document.getElementById("c_filterValue").textContent = pixelToFilter(px, "c_").toFixed(2) + " Hz";
+    
+    const prefix = "c_";
+    const w1Val = document.getElementById(prefix+"w1Value"); if(w1Val) w1Val.textContent = Math.round(lastRet.v1*100) + "%";
+    const w2Val = document.getElementById(prefix+"w2Value"); if(w2Val) w2Val.textContent = Math.round(lastRet.v2*100) + "%";
+    
+    const panEl = document.getElementById("panValue");
+    if(panEl) {
+        const p = Math.round(lastRet.panNorm * 100);
+        panEl.textContent = (p < 50 ? "L " + (50-p) : (p > 50 ? "R " + (p-50) : "C"));
+    }
+}
+
+function midiToNoteName(midi) {
+    const notes = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const note = notes[midi % 12];
+    const octave = Math.floor(midi / 12) - 1;
+    return note + octave;
+}
+
+/* ---------- Visual ---------- */
+function renderQuantised() {
+    if (!pixels.length) return;
+    const qW = quantCanvas.width;
+    const qH = quantCanvas.height;
+    const imgData = qctx.createImageData(qW,qH);
+    const view = document.getElementById("imageView").value;
+    for(let i=0;i<pixels.length;i++){
+        const px=pixels[i];
+        switch(view){
+            case "grey": const val=Math.round(px.norm*255); imgData.data[i*4]=imgData.data[i*4+1]=imgData.data[i*4+2]=val; break;
+            case "red": imgData.data[i*4]=px.r; imgData.data[i*4+1]=imgData.data[i*4+2]=0; break;
+            case "green": imgData.data[i*4]=0; imgData.data[i*4+1]=px.g; imgData.data[i*4+2]=0; break;
+            case "blue": imgData.data[i*4]=0; imgData.data[i*4+1]=0; imgData.data[i*4+2]=px.b; break;
+            default: imgData.data[i*4]=px.r; imgData.data[i*4+1]=px.g; imgData.data[i*4+2]=px.b; break;
+        }
+        imgData.data[i*4+3]=255;
+    }
+    qctx.putImageData(imgData,0,0);
+}
+
+function highlightPixel(i){
+    const cols = quantCanvas.width;
+    const rows = quantCanvas.height;
+    const x = i % cols;
+    const y = Math.floor(i / cols);
+
+    const w = overlay.width / cols;
+    const h = overlay.height / rows;
+
+    const cx = x * w + w / 2;
+    const cy = y * h + h / 2;
+
+    // Make it slightly larger than the pixel cell
+    const radius = Math.min(w, h) * 0.6;
+
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+
+    octx.beginPath();
+    octx.arc(cx, cy, radius, 0, Math.PI * 2);
+
+    // Fill
+    octx.fillStyle = "yellow";
+    octx.fill();
+
+    // Black outline
+    octx.lineWidth = Math.max(2, radius * 0.15);
+    octx.strokeStyle = "black";
+    octx.stroke();
+}
+
+function renderImageView() {
+    if (!originalImageData) return;
+
+    const view = document.getElementById("imageView").value;
+
+    if (view === "original") {
+        ctx.putImageData(originalImageData, 0, 0);
+    } else {
+        renderQuantised();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(quantCanvas, 0, 0, canvas.width, canvas.height);
+    }
+}
+
+/* ---------- Image Loading ---------- */
+function updateQuantization() {
+    const qW=+document.getElementById("quantWidth").value;
+    const aspect=canvas.height/canvas.width;
+    const qH=Math.round(qW*aspect);
+    quantCanvas.width=qW; quantCanvas.height=qH;
+    quantCanvas.style.width=`${canvas.width}px`; quantCanvas.style.height=`${canvas.height}px`;
+
+    if (!originalImageData) return;
+
+    const sourceCanvas = document.createElement("canvas");
+    sourceCanvas.width = originalImageData.width;
+    sourceCanvas.height = originalImageData.height;
+    sourceCanvas.getContext("2d").putImageData(originalImageData, 0, 0);
+
+    const tmpCanvas=document.createElement("canvas"); tmpCanvas.width=qW; tmpCanvas.height=qH;
+    const tmpCtx=tmpCanvas.getContext("2d"); tmpCtx.drawImage(sourceCanvas,0,0,qW,qH);
+    const qData=tmpCtx.getImageData(0,0,qW,qH).data;
+
+    pixels=[]; pixelMin=255; pixelMax=0;
+    for(let i=0;i<qData.length;i+=4){
+        const r=qData[i],g=qData[i+1],b=qData[i+2], lum=0.2126*r+0.7152*g+0.0722*b;
+        pixels.push({r,g,b,norm:lum});
+        pixelMin=Math.min(pixelMin,lum); pixelMax=Math.max(pixelMax,lum);
+    }
+    for(let px of pixels) px.norm=pixelMax===pixelMin?0:(px.norm-pixelMin)/(pixelMax-pixelMin);
+    
+    // Reset playback state
+    for(let k in prevSteps) delete prevSteps[k];
+    c_prevStep=null;
+    playing = false;
+    isPaused = false;
+    currentIndex = 0;
+    
+    renderImageView();
+}
+
+function processLoadedImage(img) {
+    const displayH=200, scale=displayH/img.height;
+    const displayW=Math.round(img.width*scale);
+    canvas.width=overlay.width=displayW; canvas.height=overlay.height=displayH;
+    ctx.drawImage(img,0,0,displayW,displayH);
+    originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    renderImageView();
+
+    updateQuantization();
+}
+
+document.getElementById("imageInput").addEventListener("change", e=>{
+    if (e.target.files && e.target.files[0]) {
+        document.getElementById("imageFileName").textContent = e.target.files[0].name;
+        const img=new Image();
+        img.onload = () => processLoadedImage(img);
+        img.src=URL.createObjectURL(e.target.files[0]);
+    }
+});
+document.getElementById("loadImageBtn").onclick = () => document.getElementById("imageInput").click();
+
+function loadSample(name) {
+    currentSampleRequest = name;
+    fetch(name + '.json?t=' + Date.now()).then(r=>r.ok?r.json():null).then(d=>{
+        if (currentSampleRequest !== name) return;
+        if(d) {
+            applySettings(d);
+            document.getElementById("presetFileName").textContent = name + ".json";
+        }
+    }).catch(()=>{});
+
+    const img = new Image();
+    img.onload = () => {
+        if (currentSampleRequest !== name) return;
+        processLoadedImage(img);
+        document.getElementById("imageFileName").textContent = name + ".jpg";
+    };
+    img.src = name + ".jpg";
+}
+
+document.getElementById("sampleSelect").addEventListener("change", (e) => loadSample(e.target.value));
+
+window.addEventListener('load', () => {
+    loadSample("sample1");
+});
+
+document.getElementById("quantWidth").addEventListener("change", updateQuantization);
+document.getElementById("quantWidth").addEventListener("input", updateQuantization);
+
+document.getElementById("imageView")
+    .addEventListener("change", renderImageView);
+
+function updateVolume(el, gainNode) {
+    const label = el.previousElementSibling;
+    const isMuted = label && label.classList.contains("muted");
+    gainNode.gain.value = isMuted ? 0 : el.value / 100;
+}
+
+function updateBPM() {
+    const val = +document.getElementById("speed").value;
+    const ms = 1010 - val;
+    const bpm = ms > 0 ? Math.round(60000 / ms) : 0;
+    document.getElementById("bpmValue").textContent = bpm;
+}
+document.getElementById("speed").addEventListener("input", updateBPM);
+updateBPM();
+
+/* ---------- Playback ---------- */
+const playBtn=document.getElementById("playBtn"), stopBtn=document.getElementById("stopBtn"), pauseBtn=document.getElementById("pauseBtn"), prevBtn=document.getElementById("prevBtn"), nextBtn=document.getElementById("nextBtn");
+
+function playStep(i) {
+    const speedVal = +document.getElementById("speed").value;
+    const delay = 1010 - speedVal;
+    const durationSec = delay / 1000;
+
+    const rnd = Math.floor(Math.random() * 10) + 1; // 1 to 10
+    document.getElementById("randomValueDisplay").textContent = rnd;
+
+    const parts = [
+        { prefix: "m1_", type: "melody" },
+        { prefix: "m2_", type: "melody" },
+        { prefix: "m3_", type: "melody" },
+        { prefix: "p_",  type: "perc" },
+        { prefix: "c_",  type: "chord" }
+    ];
+
+    parts.forEach(p => {
+        const rate = +getSafeVal(p.prefix + "rate", 1);
+        if (i % rate === 0 && rnd <= +getSafeVal(p.prefix + "chance", 10)) {
+            if (p.type === "perc") {
+                playPercussion(pixels[i]);
+            } else {
+                const gate = +getSafeVal(p.prefix + "gate", 50) / 100;
+                const dur = (rate * durationSec) * gate;
+                if (p.type === "melody") playMelody(pixels[i], p.prefix, dur);
+                else playChord(pixels[i], dur);
+            }
+        }
+    });
+
+    highlightPixel(i);
+}
+
+playBtn.onclick=async()=>{
+    if(playing) return;
+    if(!pixels.length)return;
+
+    if (!audioInitialized) {
+        lfo1Osc.start();
+        lfo2Osc.start();
+        lfo3Osc.start();
+        audioInitialized = true;
+    }
+    if(audioCtx.state==="suspended")await audioCtx.resume();
+    
+    playing=true;
+    if (currentIndex === 0) {
+        for(let k in prevSteps) delete prevSteps[k];
+        c_prevStep=null;
+    }
+    isPaused = false;
+    
+    for(let i=currentIndex;i<pixels.length;i++){
+        if(!playing) {
+            if(isPaused) currentIndex = i;
+            else currentIndex = 0;
+            break;
+        }
+        
+        playStep(i);
+        
+        const speedVal = +document.getElementById("speed").value;
+        const delay = 1010 - speedVal;
+        await new Promise(r=>setTimeout(r,delay));
+    }
+    
+    if (playing) {
+        playing = false;
+        currentIndex = 0;
+        octx.clearRect(0,0,overlay.width,overlay.height);
+    }
+};
+
+pauseBtn.onclick=()=>{
+    if(playing) {
+        playing = false;
+        isPaused = true;
+    } else if (isPaused && currentIndex > 0) {
+        playStep(currentIndex - 1);
+    }
+};
+
+stopBtn.onclick=()=>{
+    playing=false;
+    isPaused=false;
+    currentIndex=0;
+    activeVoices.forEach(v => {
+        try { v.disconnect(); } catch(e){}
+        if (v._cleanup) v._cleanup.forEach(fn => { try{fn()}catch(e){} });
+    });
+    activeVoices.clear();
+    octx.clearRect(0,0,overlay.width,overlay.height);
+};
+
+prevBtn.onclick=()=>{
+    if(playing || !pixels.length) return;
+    if(currentIndex > 0) {
+        currentIndex--;
+        playStep(Math.max(0, currentIndex - 1));
+        isPaused = true;
+    }
+};
+
+nextBtn.onclick=()=>{
+    if(playing || !pixels.length) return;
+    if(currentIndex < pixels.length) {
+        playStep(currentIndex);
+        currentIndex++;
+        isPaused = true;
+    }
+};
+
+/* ---------- Knobs ---------- */
+function setupKnob(id, min, max, initial, onChange) {
+    const el = document.getElementById(id);
+    const svg = el.querySelector("svg");
+    const circle = svg.querySelectorAll("circle")[1];
+    const text = svg.querySelector("text");
+    const circ = 2 * Math.PI * 20; // r=20
+    let val = initial;
+
+    // Expose method to update knob programmatically
+    el.setKnobValue = (v) => {
+        val = Math.max(min, Math.min(max, v));
+        updateDisplay();
+        onChange(val);
+    };
+
+    function updateDisplay() {
+        text.textContent = val.toFixed(1);
+        const offset = (val - min) / (max - min) * circ;
+        circle.style.strokeDasharray = `${offset} ${circ}`;
+    }
+
+    let startY, startVal;
+    const onMove = e => {
+        const delta = startY - e.clientY;
+        const range = max - min;
+        val = Math.max(min, Math.min(max, startVal + (delta / 100) * range));
+        updateDisplay();
+        onChange(val);
+    };
+    const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+    };
+    el.addEventListener("mousedown", e => {
+        startY = e.clientY; startVal = val;
+        window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp);
+        e.preventDefault();
+    });
+    updateDisplay(); onChange(val);
+}
+
+setupKnob("lfo1Rate", 0.1, 20, 5, v => lfo1Osc.frequency.value = v);
+setupKnob("lfo2Rate", 0.1, 20, 5, v => lfo2Osc.frequency.value = v);
+setupKnob("lfo3Rate", 0.1, 20, 5, v => lfo3Osc.frequency.value = v);
+
+document.getElementById("lfo1Type").addEventListener("change", e => lfo1Osc.type = e.target.value);
+document.getElementById("lfo2Type").addEventListener("change", e => lfo2Osc.type = e.target.value);
+document.getElementById("lfo3Type").addEventListener("change", e => lfo3Osc.type = e.target.value);
+
+/* ---------- Save / Load Presets ---------- */
+
+function collectSettings() {
+    const data = {};
+
+    document.querySelectorAll("input, select").forEach(el => {
+        if (!el.id) return;
+
+        // Skip image file input
+        if (el.type === "file") return;
+
+        // Skip preset loader input itself
+        if (el.id === "presetFile") return;
+
+        // Skip sample selector
+        if (el.id === "sampleSelect") return;
+
+        if (el.type === "checkbox") {
+            data[el.id] = el.checked;
+        } else {
+            data[el.id] = el.value;
+        }
+    });
+
+    // Save knob values explicitly (they are not native inputs)
+    data.__knobs = {
+        lfo1Rate: lfo1Osc.frequency.value,
+        lfo2Rate: lfo2Osc.frequency.value,
+        lfo3Rate: lfo3Osc.frequency.value
+    };
+
+    data.__inverted = [];
+    document.querySelectorAll('.slider-label.inverted').forEach(l => {
+        const inp = l.nextElementSibling;
+        if(inp && inp.id) data.__inverted.push(inp.id);
+    });
+
+    data.__muted = [];
+    document.querySelectorAll('.slider-label.muted').forEach(l => {
+        const inp = l.nextElementSibling;
+        if(inp && inp.id) data.__muted.push(inp.id);
+    });
+
+    return data;
+}
+
+function applySettings(data) {
+    document.querySelectorAll("input, select").forEach(el => {
+        if (!el.id) return;
+        if (!(el.id in data)) return;
+
+        // Skip sample selector
+        if (el.id === "sampleSelect") return;
+
+        if (el.type === "checkbox") {
+            el.checked = data[el.id];
+        } else {
+            el.value = data[el.id];
+        }
+
+        // Trigger UI + audio updates
+        el.dispatchEvent(new Event("input"));
+        el.dispatchEvent(new Event("change"));
+    });
+
+    // Restore knob values
+    if (data.__knobs) {
+        if (data.__knobs.lfo1Rate !== undefined) {
+            const el = document.getElementById("lfo1Rate");
+            if (el && el.setKnobValue) el.setKnobValue(data.__knobs.lfo1Rate);
+        }
+        if (data.__knobs.lfo2Rate !== undefined) {
+            const el = document.getElementById("lfo2Rate");
+            if (el && el.setKnobValue) el.setKnobValue(data.__knobs.lfo2Rate);
+        }
+        if (data.__knobs.lfo3Rate !== undefined) {
+            const el = document.getElementById("lfo3Rate");
+            if (el && el.setKnobValue) el.setKnobValue(data.__knobs.lfo3Rate);
+        }
+    }
+
+    // Restore inverted state
+    document.querySelectorAll('.slider-label').forEach(l => {
+        l.classList.remove('inverted');
+        const inp = l.nextElementSibling;
+        if(inp) delete inp.dataset.inverted;
+    });
+    if (data.__inverted) {
+        data.__inverted.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) {
+                el.dataset.inverted = "true";
+                const label = el.previousElementSibling;
+                if(label && label.classList.contains('slider-label')) label.classList.add('inverted');
+            }
+        });
+    }
+
+    // Restore muted state
+    document.querySelectorAll('.slider-label').forEach(l => l.classList.remove('muted'));
+    if (data.__muted) {
+        data.__muted.forEach(id => {
+            const el = document.getElementById(id);
+            if(el) {
+                const label = el.previousElementSibling;
+                if(label && label.classList.contains('slider-label')) {
+                    label.classList.add('muted');
+                    el.dispatchEvent(new Event("input")); // Update gain
+                }
+            }
+        });
+    }
+
+    renderQuantised();
+    renderImageView();
+}
+
+/* ---------- Button Wiring ---------- */
+
+document.getElementById("savePreset").onclick = () => {
+    const settings = collectSettings();
+    const blob = new Blob([JSON.stringify(settings, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "image-sonificator-preset.json";
+    a.click();
+
+    URL.revokeObjectURL(url);
+};
+
+document.getElementById("loadPreset").onclick = () => {
+    document.getElementById("presetFile").click();
+};
+
+document.getElementById("presetFile").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    document.getElementById("presetFileName").textContent = file.name;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const data = JSON.parse(reader.result);
+            applySettings(data);
+        } catch (err) {
+            alert("Invalid preset file");
+        }
+    };
+    reader.readAsText(file);
+});
+
+// Setup clickable labels for inversion
+const invertibles = ['Base', 'Grey', 'Red', 'Green', 'Blue', 'LFO 1', 'LFO 2', 'LFO 3'];
+document.querySelectorAll('.slider-label').forEach(label => {
+    if (invertibles.includes(label.textContent.trim())) {
+        label.title = "Click to invert";
+        label.addEventListener('click', () => {
+            label.classList.toggle('inverted');
+            const input = label.nextElementSibling;
+            if (input) {
+                if (label.classList.contains('inverted')) {
+                    input.dataset.inverted = "true";
+                } else {
+                    delete input.dataset.inverted;
+                }
+            }
+        });
+    }
+});
+
+// Setup clickable labels for mute (Playback section)
+const muteLabels = ["Melody 1", "Melody 2", "Melody 3", "Percussion", "Chords"];
+const muteMap = {
+    "Melody 1": { id: "melody1Volume", node: melody1Gain },
+    "Melody 2": { id: "melody2Volume", node: melody2Gain },
+    "Melody 3": { id: "melody3Volume", node: melody3Gain },
+    "Percussion": { id: "percVolume", node: percGain },
+    "Chords":   { id: "chordVolume",   node: chordGain }
+};
+
+document.querySelectorAll('.slider-label').forEach(label => {
+    const txt = label.textContent.trim();
+    if (muteLabels.includes(txt)) {
+        label.title = "Click to mute";
+        label.addEventListener('click', () => {
+            label.classList.toggle('muted');
+            const config = muteMap[txt];
+            if (config) {
+                const el = document.getElementById(config.id);
+                updateVolume(el, config.node);
+            }
+        });
+    }
+});
+
+// Ensure correct tab is active on load (handles browser soft-reload keeping radio state)
+const checkedTab = document.querySelector('input[name="mainTab"]:checked');
+if (checkedTab) {
+    switchTab(checkedTab.value);
+}
+
+</script>
+
+</body>
+</html>

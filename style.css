@@ -1,0 +1,10 @@
+body {
+    font-family: sans-serif;
+    background: #111;
+    color: #eee;
+    margin: 0;
+    padding: 20px;
+}
+h3 {
+    margin-top: 1em;
+}

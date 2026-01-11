@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PixSynth Documentation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      padding: 0; /* Reset padding for layout container */
+      line-height: 1.6;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      padding: 20px 40px;
+      border-bottom: 1px solid #444;
+      background: #161616;
+      flex: 0 0 auto;
+    }
+
+    header h2 {
+      margin: 0;
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    header p {
+      margin: 5px 0 0;
+      color: #aaa;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+
+    nav {
+      border-right: 1px solid #444;
+      padding: 20px;
+      background: #161616;
+      overflow-y: auto;
+    }
+
+    nav h2 {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #888;
+      margin: 20px 0 10px;
+      border: none;
+      padding: 0;
+    }
+
+    nav a {
+      display: block;
+      color: #ccc;
+      text-decoration: none;
+      padding: 4px 0;
+    }
+
+    nav a:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+
+    .nav-group {
+      margin-bottom: 10px;
+    }
+
+    .nav-sub {
+      margin-left: 15px;
+      font-size: 0.9em;
+      color: #aaa;
+    }
+
+    .right-pane {
+      overflow-y: auto;
+    }
+
+    main {
+      padding: 20px 40px;
+      max-width: 900px;
+    }
+
+    section {
+      margin-bottom: 40px;
+    }
+
+    h2 {
+      border-bottom: 1px solid #444;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+    }
+
+    p {
+      margin-bottom: 15px;
+      max-width: 75ch;
+    }
+
+    ul {
+      margin-bottom: 15px;
+      max-width: 75ch;
+    }
+
+    .doc-panel {
+      background: #222;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 15px;
+      margin: 15px 0;
+    }
+
+    .note {
+      color: #aaa;
+      font-style: italic;
+    }
+
+    footer {
+      border-top: 1px solid #444;
+      padding: 20px;
+      text-align: center;
+      color: #666;
+      margin-top: 40px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        border-right: none;
+        border-bottom: 1px solid #444;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <h2 style="margin:10px 0;">PixSynth<span style="font-size:0.7em;"> </span>  <span style="font-size:0.6em; color:#888;">(Pixel Synthesizer)</span></h2>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav>
+    <h2>Contents</h2>
+
+    <div class="nav-group">
+      <a href="#overview">Overview</a>
+      <a class="nav-sub" href="#workflow">Basic Workflow</a>
+      <a class="nav-sub" href="#mentalmodel">Mental Model</a>
+      <a class="nav-sub" href="#quickstart">Quick Start</a>
+    </div>
+
+    <div class="nav-group">
+      <a href="#playback">Playback Controls</a>
+      <a href="#music">Musical Interpretation</a>
+      <a href="#panlfo">Pan & LFOs</a>
+      <a href="#configuration">Configuration</a>
+    </div>
+
+    <div class="nav-group">
+      <a href="#voices">Voice Architecture</a>
+      <a class="nav-sub" href="#samplerate">Sample Rate</a>
+      <a class="nav-sub" href="#chance">Chance</a>
+      <a class="nav-sub" href="#pitch">Pitch & Note Range</a>
+      <a class="nav-sub" href="#filter">Filter</a>
+      <a class="nav-sub" href="#oscillators">Oscillators</a>
+      <a class="nav-sub" href="#percussion">Percussion Engine</a>
+      <a class="nav-sub" href="#chords">Chords Engine</a>
+
+    </div>
+  </nav>
+
+  <div class="right-pane">
+  <!-- Content -->
+  <main>
+
+    <section id="overview">
+      <h2>Overview</h2>
+      <p>
+        PixSynth converts images into music by scanning pixels left-to-right
+        and mapping color and brightness to pitch, timbre, filtering, stereo
+        position, and modulation.
+      </p>
+
+      <div class="doc-panel">
+        <ul>
+          <li>Each pixel represents a musical event</li>
+          <li>Color channels act as modulation sources</li>
+          <li>Five voices: Melody 1, Melody 2, Melody 3, Percussion, Chords</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <h3>Basic Workflow</h3>
+      <ul>
+        <li>Select a Sample or Load an image</li>
+        <li>Set quantisation width</li>
+        <li>Choose image view</li>
+        <li>Press Play</li>
+      </ul>
+    </section>
+
+    <section id="mentalmodel">
+      <h3>Mental Model</h3>
+      <div class="doc-panel">
+        <ul>
+          <li>Brightness → pitch & filter</li>
+          <li>Color → timbre & stereo</li>
+          <li>LFOs → motion</li>
+          <li>Quantisation → rhythm</li>
+          <li>Image structure → musical structure</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h3>Quick Start</h3>
+      <p>
+        The samples provide a good starting point, as they include both an image
+        and a matching configuration.
+      </p>
+    </section>
+
+    <section id="playback">
+      <h2>Playback Controls</h2>
+      <p>
+        Each voice (Melody 1, 2, 3, Percussion, Chords) has independent volume control.
+        <br>
+        Clicking the Label toggles the channel mute, the label is red when muted.
+        <br>
+        Speed determines how fast pixels are scanned and converted into notes (Right is faster).
+      </p>
+      <p>
+        The transport controls works are follows:
+        <ul>
+          <li><strong>Prev</strong> — moves to the previous pixel step</li>
+          <li><strong>Play</strong> — starts playback from the current pixel position</li>
+          <li><strong>Pause</strong> — pauses playback, retaining the current pixel position</li>
+          Pressing pause when paused will replay the current pixel location.
+          <li><strong>Stop</strong> — stops playback and resets to the first pixel</li>
+          <li><strong>Next</strong> — moves to the next pixel step</li>
+      </p>
+      </p>
+    </section>
+
+    <section id="music">
+      <h2>Musical Interpretation</h2>
+      <p>
+        Start Note defines the tonal root. Scale constrains pitch choices.
+        Chord Progressions define harmonic motion.
+      </p>
+    </section>
+
+    <section id="panlfo">
+      <h2>Pan & LFOs</h2>
+      <p>
+        Stereo placement and modulation are driven by pixel values, base offsets,
+        and low-frequency oscillators.
+      </p>
+      <p>
+        This section also displays a <strong>Random</strong> number (1-10) generated for each pixel step,
+        which is used by the Chance parameter in each voice.
+      </p>
+    </section>
+
+    <section id="configuration">
+      <h2>Configuration (Presets)</h2>
+      <ul>
+        <li><strong>Sample</strong> — load a sample configuration, both the image and config are loaded.</li>
+        <li><strong>Image</strong> — load a sample image, the quantisatiomn level to use can be set below.</li>
+        <li><strong>Config</strong> — load (or save) the current settings.</li>
+        <li><strong>Quantisation</strong> — set the width of the image in pixels</li>
+      </ul>
+      <p class="note">The image itself is not saved in the config.</p>
+    </section>
+
+    <section id="voices">
+      <h2>Voice Architecture</h2>
+      <p>
+        Melody and Chord voices share a common synthesis structure, while the Percussion voice
+        uses a specialized noise-based engine.
+        <br>
+        Each element is the results of mixing pixel intensity and other control parameters (e.g. LFO).<br>
+        If the label is clicked it turns orange and this indicates that the inverse of the value will be used in the mixer.
+      </p>
+    </section>
+
+    <section id="samplerate">
+      <h3>Sample Rate (px)</h3>
+      <p>
+        Controls how often a voice triggers relative to the pixel scan,
+        enabling rhythmic subdivision and slower harmonic change.
+      </p>
+    </section>
+
+    <section id="chance">
+      <h3>Chance</h3>
+      <p>
+        A probability setting (0-10) that determines if a note triggers.
+        If the random number generated for the current step is less than or equal to the Chance setting, the note plays.
+        <br>
+        0 = Never plays, 10 = Always plays.
+      </p>
+    </section>
+
+    <section id="pitch">
+      <h3>Pitch & Note Range</h3>
+
+      <p>
+        Pitch is derived from pixel values and constrained by scale, octave,
+        and note range.
+      </p>
+
+      <ul>
+        <li><strong>Absolute</strong> — direct pixel-to-scale mapping</li>
+        <li><strong>Direction</strong> — stepwise pitch movement</li>
+      </ul>
+
+      <div class="doc-panel">
+        <p><strong>Note Range</strong> limits how many scale steps are available.</p>
+        <ul>
+          <li>Small → tight, repetitive motion</li>
+          <li>Medium → balanced melodies</li>
+          <li>Large → wide leaps and contrast</li>
+        </ul>
+      </div>
+
+      <p class="note">
+        Note Range does not change key or scale — only melodic reach.
+      </p>
+    </section>
+
+    <section id="oscillators">
+      <h3>Oscillators</h3>
+      <p>
+        Two oscillators per voice can be layered and mixed using pixel color
+        channels.
+      </p>
+    </section>
+
+    <section id="percussion">
+      <h3>Percussion Engine</h3>
+      <p>
+        The Percussion voice generates rhythmic textures using filtered white noise.
+        Unlike the melody voices, it does not have pitch or wave selection.
+      </p>
+      <p>
+        Instead of oscillators, it features a <strong>Noise Vol</strong> mixer which determines the intensity
+        of the noise burst based on pixel color. It uses a trigger-based envelope (Attack/Release) rather than a Gate.
+      </p>
+    </section>
+
+    <section id="chords">
+      <h3>Chords Engine</h3>
+      <p>
+        Generates triads and advances through the selected progression based
+        on pixel data.
+      </p>
+    </section>
+
+    <section id="filter">
+      <h3>Filter</h3>
+      <p>
+        Each voice includes a resonant filter. Pixel values modulate cutoff
+        frequency over time.
+      </p>
+    </section>
+
+  </main>
+
+  <footer>
+    PixSynth Documentation
+  </footer>
+  </div>
+</div>
+
+</body>
+</html>
